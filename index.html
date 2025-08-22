@@ -1,0 +1,417 @@
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe</title>
+    <style>
+        :root {
+            --primary-color: #3a86ff;
+            --secondary-color: #8338ec;
+            --text-color: #333;
+            --bg-color: #f8f9fa;
+            --cell-size: 100px;
+            --win-color: #38b000;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .score.active {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            background: linear-gradient(135deg, #f5f7fa, #e4e8eb);
+        }
+        
+        .score-label {
+            font-weight: bold;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+        
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            aspect-ratio: 1/1;
+            width: 100%;
+            max-width: 320px;
+        }
+        
+        .cell {
+            background-color: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cell:hover:not(.occupied) {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .cell.occupied {
+            cursor: not-allowed;
+        }
+        
+        .cell.x {
+            color: var(--primary-color);
+        }
+        
+        .cell.o {
+            color: var(--secondary-color);
+        }
+        
+        .cell svg {
+            width: 70%;
+            height: 70%;
+        }
+        
+        .status {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+            min-height: 24px;
+            color: var(--secondary-color);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .win-message {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--win-color);
+            text-align: center;
+            margin: 10px 0;
+            height: 30px;
+        }
+        
+        @media (max-width: 480px) {
+            .cell {
+                font-size: 2rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .score-value {
+                font-size: 1.2rem;
+            }
+        }
+        
+        /* Animation for winning cells */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .winning-cell {
+            animation: pulse 0.5s infinite alternate;
+            background-color: rgba(56, 176, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic Tac Toe</h1>
+    <div class="game-container">
+        <div class="scoreboard">
+            <div class="score x-score active" id="x-score">
+                <span class="score-label">Player X</span>
+                <span class="score-value" id="x-value">0</span>
+            </div>
+            <div class="score o-score" id="o-score">
+                <span class="score-label">Player O</span>
+                <span class="score-value" id="o-value">0</span>
+            </div>
+        </div>
+        
+        <div class="win-message" id="win-message"></div>
+        
+        <div class="board" id="board">
+            <!-- Cells will be generated by JavaScript -->
+        </div>
+        
+        <div class="status" id="status">Player X's turn</div>
+        
+        <div class="controls">
+            <button id="restart-btn">Restart Game</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const board = document.getElementById('board');
+            const cells = [];
+            const xScoreElement = document.getElementById('x-value');
+            const oScoreElement = document.getElementById('o-value');
+            const xScoreBoard = document.getElementById('x-score');
+            const oScoreBoard = document.getElementById('o-score');
+            const statusElement = document.getElementById('status');
+            const winMessage = document.getElementById('win-message');
+            const restartButton = document.getElementById('restart-btn');
+            
+            let boardState = ['', '', '', '', '', '', '', '', ''];
+            let currentPlayer = 'X';
+            let gameActive = true;
+            let xScore = 0;
+            let oScore = 0;
+            
+            // Winning combinations
+            const winCombinations = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                [0, 4, 8], [2, 4, 6]             // diagonals
+            ];
+            
+            // Create the board cells
+            function createBoard() {
+                board.innerHTML = '';
+                cells.length = 0;
+                
+                for (let i = 0; i < 9; i++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.setAttribute('data-index', i);
+                    cell.addEventListener('click', handleCellClick);
+                    board.appendChild(cell);
+                    cells.push(cell);
+                }
+            }
+            
+            // Handle cell click
+            function handleCellClick(e) {
+                const cell = e.target;
+                const index = parseInt(cell.getAttribute('data-index'));
+                
+                if (boardState[index] !== '' || !gameActive) return;
+                
+                makeMove(cell, index);
+                
+                const winner = checkWinner();
+                if (winner) {
+                    endGame(winner);
+                    return;
+                }
+                
+                if (!boardState.includes('')) {
+                    endGame(null); // Draw
+                    return;
+                }
+                
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                updateStatus();
+            }
+            
+            // Make a move
+            function makeMove(cell, index) {
+                boardState[index] = currentPlayer;
+                cell.classList.add('occupied', currentPlayer.toLowerCase());
+                
+                // Create SVG for X or O
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("viewBox", "0 0 100 100");
+                
+                if (currentPlayer === 'X') {
+                    const line1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line1.setAttribute("x1", "10");
+                    line1.setAttribute("y1", "10");
+                    line1.setAttribute("x2", "90");
+                    line1.setAttribute("y2", "90");
+                    line1.setAttribute("stroke", "currentColor");
+                    line1.setAttribute("stroke-width", "10");
+                    line1.setAttribute("stroke-linecap", "round");
+                    
+                    const line2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line2.setAttribute("x1", "90");
+                    line2.setAttribute("y1", "10");
+                    line2.setAttribute("x2", "10");
+                    line2.setAttribute("y2", "90");
+                    line2.setAttribute("stroke", "currentColor");
+                    line2.setAttribute("stroke-width", "10");
+                    line2.setAttribute("stroke-linecap", "round");
+                    
+                    svg.appendChild(line1);
+                    svg.appendChild(line2);
+                } else {
+                    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    circle.setAttribute("cx", "50");
+                    circle.setAttribute("cy", "50");
+                    circle.setAttribute("r", "40");
+                    circle.setAttribute("stroke", "currentColor");
+                    circle.setAttribute("stroke-width", "10");
+                    circle.setAttribute("fill", "none");
+                    
+                    svg.appendChild(circle);
+                }
+                
+                cell.appendChild(svg);
+            }
+            
+            // Check for winner
+            function checkWinner() {
+                for (let combination of winCombinations) {
+                    const [a, b, c] = combination;
+                    if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                        return boardState[a];
+                    }
+                }
+                return null;
+            }
+            
+            // End the game
+            function endGame(winner) {
+                gameActive = false;
+                
+                if (winner) {
+                    winMessage.textContent = `Player ${winner} wins!`;
+                    
+                    // Highlight winning cells
+                    for (let combination of winCombinations) {
+                        const [a, b, c] = combination;
+                        if (boardState[a] === winner && boardState[b] === winner && boardState[c] === winner) {
+                            cells[a].classList.add('winning-cell');
+                            cells[b].classList.add('winning-cell');
+                            cells[c].classList.add('winning-cell');
+                        }
+                    }
+                    
+                    // Update score
+                    if (winner === 'X') {
+                        xScore++;
+                        xScoreElement.textContent = xScore;
+                    } else {
+                        oScore++;
+                        oScoreElement.textContent = oScore;
+                    }
+                } else {
+                    winMessage.textContent = "It's a draw!";
+                }
+            }
+            
+            // Update game status
+            function updateStatus() {
+                statusElement.textContent = `Player ${currentPlayer}'s turn`;
+                
+                // Update active player indicator
+                if (currentPlayer === 'X') {
+                    xScoreBoard.classList.add('active');
+                    oScoreBoard.classList.remove('active');
+                } else {
+                    xScoreBoard.classList.remove('active');
+                    oScoreBoard.classList.add('active');
+                }
+            }
+            
+            // Reset the game
+            function resetGame() {
+                boardState = ['', '', '', '', '', '', '', '', ''];
+                currentPlayer = 'X';
+                gameActive = true;
+                winMessage.textContent = '';
+                
+                createBoard();
+                updateStatus();
+            }
+            
+            // Event listener for restart button
+            restartButton.addEventListener('click', resetGame);
+            
+            // Initialize the game
+            createBoard();
+        });
+    </script>
+</body>
+</html>
